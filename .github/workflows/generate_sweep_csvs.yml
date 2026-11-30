@@ -129,32 +129,33 @@ jobs:
               assert path.is_file() and path.stat().st_size > 0, f'missing/empty {name}'
               print(f'PASS {name}')
           PY
-      - name: Inventory presentation text for evidence-based alignment
+      - name: Inventory presentation structure and text for evidence-based alignment
         run: |
           python - <<'PY'
           from pathlib import Path
           from pptx import Presentation
+          from pptx.enum.shapes import MSO_SHAPE_TYPE
           files = ["Primary Figures.pptx", "Primary Tables.pptx", "Supplementary Results.pptx"]
           out = Path("results/processed/presentation_text_inventory.txt")
           with out.open("w", encoding="utf-8") as stream:
               for filename in files:
-                  path = Path(filename)
-                  if not path.exists():
-                      raise FileNotFoundError(filename)
-                  prs = Presentation(str(path))
+                  prs = Presentation(filename)
                   stream.write(f"\\n===== {filename} ({len(prs.slides)} slides) =====\\n")
                   for si, slide in enumerate(prs.slides, 1):
-                      chunks = []
-                      for shape in slide.shapes:
-                          if getattr(shape, "has_text_frame", False):
-                              value = shape.text.strip()
-                              if value:
-                                  chunks.append(value.replace("\\n", " | "))
+                      stream.write(f"--- slide {si} ---\\n")
+                      for qi, shape in enumerate(slide.shapes):
+                          stream.write(f"[shape {qi} | name={shape.name} | type={shape.shape_type} | x={shape.left} y={shape.top} w={shape.width} h={shape.height}]\\n")
+                          if getattr(shape, "has_text_frame", False) and shape.text.strip():
+                              stream.write("TEXT: " + shape.text.replace("\\n", " | ") + "\\n")
                           if getattr(shape, "has_table", False):
-                              for row in shape.table.rows:
-                                  chunks.append(" | ".join(cell.text.replace("\\n", " ") for cell in row.cells))
-                      if chunks:
-                          stream.write(f"--- slide {si} ---\\n" + "\\n".join(chunks) + "\\n")
+                              table = shape.table
+                              stream.write(f"TABLE {len(table.rows)}x{len(table.columns)}\\n")
+                              for ri, row in enumerate(table.rows):
+                                  stream.write(f"ROW {ri}: " + " || ".join(cell.text.replace("\\n", " ") for cell in row.cells) + "\\n")
+                          if shape.shape_type == MSO_SHAPE_TYPE.PICTURE:
+                              stream.write(f"IMAGE: {shape.image.ext} {shape.image.size}\\n")
+                          if getattr(shape, "has_chart", False):
+                              stream.write("CHART: embedded chart\\n")
           print(out.read_text(encoding="utf-8"))
           PY
       - name: Commit regenerated CSVs and presentation inventory to PR branch
@@ -167,7 +168,9 @@ jobs:
             echo "No generated output changes to commit."
           else
             git commit -m "Regenerate locked cardiovascular audit outputs"
-            git push origin "HEAD:${GITHUB_HEAD_REF}"
+            git fetch origin "$GITHUB_HEAD_REF"
+            git rebase "origin/$GITHUB_HEAD_REF"
+            git push origin "HEAD:$GITHUB_HEAD_REF"
           fi
       - name: Print complete Floquet stability summary
         run: cat results/processed/floquet_stability_summary.csv
