@@ -60,6 +60,7 @@ The full workflow creates the following files under `results/processed/`:
 - `forward_sweep.csv`, `reverse_sweep.csv`, `sweep_comparison.csv`
 - `coexistence_multi_Rsys_summary.csv`, `coexistence_R140_summary.csv`, `coexistence_R140_trajectories.csv`
 - `baseline_summary.csv`, `solver_convergence.csv`
+- `floquet_stability_summary.csv`, `perturbation_experiments_summary.csv`
 - `audit_sweep_transcript.log`, `audit_execution_transcript.log`
 
 A successful workflow means the code executed and its programmed checks passed. It is not a substitute for scientific validation or independent review of the model assumptions.
