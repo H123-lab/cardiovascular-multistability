@@ -1,0 +1,13 @@
+Repository: H123-lab/cardiovascular-multistability
+Commit: 325e205fe030f4390594d395197424f7a3429a54
+Ref: refs/pull/9/merge
+Python: Python 3.11.18
+UTC execution time: 2026-11-30T21:06:35Z
+llvmlite==0.44.0
+lxml==6.2.1
+numba==0.61.2
+numpy==2.1.3
+pillow==13.0.0
+python-pptx==1.0.2
+typing_extensions==4.16.0
+xlsxwriter==3.3.5

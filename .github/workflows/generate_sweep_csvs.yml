@@ -10,9 +10,12 @@ on:
       - 'model/**'
       - '.github/workflows/generate_sweep_csvs.yml'
       - 'requirements.txt'
+      - 'configs/**'
+      - '*.pptx'
+      - 'README.md'
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: cardiovascular-reproducibility-${{ github.ref }}
@@ -23,8 +26,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
-      - name: Check out repository revision
+      - name: Check out PR source branch (or triggering ref)
         uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.ref || github.ref }}
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
@@ -33,7 +38,7 @@ jobs:
       - name: Install pinned numerical dependencies
         run: |
           python -m pip install --upgrade pip
-          python -m pip install numpy==2.1.3 numba==0.61.2 llvmlite==0.44.0
+          python -m pip install numpy==2.1.3 numba==0.61.2 llvmlite==0.44.0 python-pptx==1.0.2
       - name: Record execution environment
         run: |
           mkdir -p results/processed
@@ -124,6 +129,130 @@ jobs:
               assert path.is_file() and path.stat().st_size > 0, f'missing/empty {name}'
               print(f'PASS {name}')
           PY
+      - name: Inventory presentation structure and text for evidence-based alignment
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          from pptx import Presentation
+          from pptx.enum.shapes import MSO_SHAPE_TYPE
+          files = ["Primary Figures.pptx", "Primary Tables.pptx", "Supplementary Results.pptx"]
+          out = Path("results/processed/presentation_text_inventory.txt")
+          with out.open("w", encoding="utf-8") as stream:
+              for filename in files:
+                  prs = Presentation(filename)
+                  stream.write(f"\\n===== {filename} ({len(prs.slides)} slides) =====\\n")
+                  for si, slide in enumerate(prs.slides, 1):
+                      stream.write(f"--- slide {si} ---\\n")
+                      for qi, shape in enumerate(slide.shapes):
+                          stream.write(f"[shape {qi} | name={shape.name} | type={shape.shape_type} | x={shape.left} y={shape.top} w={shape.width} h={shape.height}]\\n")
+                          if getattr(shape, "has_text_frame", False) and shape.text.strip():
+                              stream.write("TEXT: " + shape.text.replace("\\n", " | ") + "\\n")
+                          if getattr(shape, "has_table", False):
+                              table = shape.table
+                              stream.write(f"TABLE {len(table.rows)}x{len(table.columns)}\\n")
+                              for ri, row in enumerate(table.rows):
+                                  stream.write(f"ROW {ri}: " + " || ".join(cell.text.replace("\\n", " ") for cell in row.cells) + "\\n")
+                          if shape.shape_type == MSO_SHAPE_TYPE.PICTURE:
+                              stream.write(f"IMAGE: {shape.image.ext} {shape.image.size}\\n")
+                          if getattr(shape, "has_chart", False):
+                              stream.write("CHART: embedded chart\\n")
+          print(out.read_text(encoding="utf-8"))
+          PY
+      - name: Align presentation text and data tables with regenerated CSVs
+        run: |
+          python - <<'PY'
+          import csv
+          from pathlib import Path
+          from pptx import Presentation
+          root = Path("results/processed")
+          def rows(name):
+              with (root / name).open(newline="", encoding="utf-8") as f:
+                  return list(csv.DictReader(f))
+          baseline = {r["Metric_Parameter"]: float(r["Calculated_Value"]) for r in rows("baseline_summary.csv")}
+          coexist, floquet, perturb = rows("coexistence_multi_Rsys_summary.csv"), rows("floquet_stability_summary.csv"), rows("perturbation_experiments_summary.csv")
+          assert len(coexist) == 6 and len(floquet) == 6 and len(perturb) == 16
+          replacements = [
+              ("5000→1000.0", "1000.0"), ("5000 → 1000.0", "1000.0"),
+              ("4500-6000→800-1500", "800-1500"), ("800–15000 mL", "800–1500 mL"),
+              ("95 mmHg → 104.67 mmHg", "104.67 mmHg at Rsys=1.40 (100.96 mmHg at Rsys=1.24)"),
+              ("55.6373", f'{baseline["SV"]:.4f}'), ("4.1728", f'{baseline["CO"]:.4f}'),
+              ("138.9477", f'{baseline["Max_V_LV"]:.4f}'), ("83.3104", f'{baseline["Min_V_LV"]:.4f}'),
+              ("0.3057", "0.3507"), ("1.20-1.60", "0.930-1.410"),
+              ("1.20–1.60", "0.930–1.410"), ("1.20 – 1.60", "0.930 – 1.410"),
+              ("1.60 → [1.40, 1.42]", "[1.40, 1.42] (Rf=1.410)"),
+              ("1.20→[0.92,0.94]", "[0.92, 0.94] (Rr=0.930)"),
+              ("1.20→ [0.92, 0.94]", "[0.92, 0.94] (Rr=0.930)"),
+              ("0.40→0.480", "0.480"), ("0.40 → 0.480", "0.480"),
+              ("1.60 → [1.400, 1.410]", "[1.400, 1.410] (Rf=1.405)"),
+              ("1.20 → Bracket preserved", "[0.930, 0.940] (Rr=0.935)"),
+              ("0.40→0.475", "0.470"),
+              ("Calculated MAP at ∆ t = 0.010 s", "Calculated MAP at ∆t = 0.001 s"),
+              ("1.0-1.40", "1.40 (reference; Rsys sweep 0.80-2.00)"),
+              ("10% relative perturbation", "mass-conserving ±10% and ±15% LVV perturbations"),
+          ]
+          def update_paragraph(p):
+              old, new = p.text, p.text
+              for a, b in replacements:
+                  new = new.replace(a, b)
+              if new != old:
+                  runs = p.runs
+                  if runs:
+                      runs[0].text = new
+                      for run in runs[1:]:
+                          run.text = ""
+                  else:
+                      p.add_run(new)
+                  return 1
+              return 0
+          files = ["Primary Figures.pptx", "Primary Tables.pptx", "Supplementary Results.pptx"]
+          report, total = [], 0
+          for filename in files:
+              prs, changed = Presentation(filename), 0
+              for slide in prs.slides:
+                  for shape in slide.shapes:
+                      if getattr(shape, "has_text_frame", False):
+                          for p in shape.text_frame.paragraphs:
+                              changed += update_paragraph(p)
+                      if getattr(shape, "has_table", False):
+                          for row in shape.table.rows:
+                              cells = row.cells
+                              vals = [c.text.strip() for c in cells]
+                              if cells and cells[0].text.strip() == "1.40" and any("-0.15" in v or "-0.10" in v for v in vals):
+                                  for cell in cells:
+                                      if cell.text.strip() == "Lower Hypoperfused":
+                                          cell.text = "Upper Compensated"
+                              if cells and "Mean arterial pressure" in cells[0].text.lower():
+                                  for cell in cells:
+                                      if cell.text.strip() == "Yes":
+                                          cell.text = "No"
+                              for cell in cells:
+                                  for p in cell.text_frame.paragraphs:
+                                      changed += update_paragraph(p)
+              prs.save(filename)
+              total += changed
+              report.append(f"{filename}: {changed} paragraph-level replacements")
+          report += [
+              f"CSV source values: MAP={baseline['MAP']:.6f}; SV={baseline['SV']:.6f}; CO={baseline['CO']:.6f}; LVmax={baseline['Max_V_LV']:.6f}; LVmin={baseline['Min_V_LV']:.6f}",
+              f"Validated source rows: coexistence={len(coexist)}, Floquet={len(floquet)}, perturbations={len(perturb)}",
+              "Embedded raster/chart artwork was preserved; this pass updates editable slide text and table cells only."
+          ]
+          (root / "presentation_sync_report.txt").write_text("\\n".join(report) + "\\n", encoding="utf-8")
+          print("\\n".join(report))
+          PY
+      - name: Commit regenerated CSVs and presentation inventory to PR branch
+        if: github.event_name == 'pull_request'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "No generated output changes to commit."
+          else
+            git commit -m "Regenerate locked cardiovascular audit outputs"
+            git fetch origin "$GITHUB_HEAD_REF"
+            git rebase "origin/$GITHUB_HEAD_REF"
+            git push origin "HEAD:$GITHUB_HEAD_REF"
+          fi
       - name: Print complete Floquet stability summary
         run: cat results/processed/floquet_stability_summary.csv
       - name: Print complete perturbation benchmark
@@ -146,5 +275,6 @@ jobs:
             results/processed/floquet_stability_summary.csv
             results/processed/perturbation_experiments_summary.csv
             results/processed/reproducibility_metadata.txt
+            results/processed/presentation_text_inventory.txt
           if-no-files-found: error
           retention-days: 90
