@@ -1,13 +1,7 @@
-# Complete Manuscript Panel Explanations
+# Figure and table interpretation notes
 
-### Primary Figure 1: Conceptual Framework
-* **Panel A & B:** Structural contrast outlining the single-state baseline paradigm against the coexisting multistable dynamic views.
-* **Panel C:** Complete overview tracking model steps from initialization metrics to trajectory mapping loops.
+Figures and tables should be generated from the current `results/processed/` outputs produced by `simulations/run_fast_rk4_audit.py`. Historical figures and panels that show the former 1.20–1.60 mmHg·s/mL interval, a 0.40 width, 5000 mL volume or former baseline values are not synchronized with the locked model and must not be cited as current quantitative outputs without regeneration.
 
-### Primary Figure 4: Emergence of Multistability
-* **Panel B (Bifurcation Diagram):** Tracks stable and unstable Mean Arterial Pressure ($MAP$) equilibriums. Highlights the bistable afterload boundaries spanning $1.20\text{ to }1.60\text{ mmHg}\cdot\text{s}\cdot\text{mL}^{-1}$.
-* **Panel C (Attractor Map):** Illustrates non-overlapping spatial geometric phase paths confirming state history dependencies at identical fixed model parameters.
+The current fine-grid continuation observations are [0.930, 0.940] mmHg·s/mL for decreasing Rsys and [1.400, 1.410] mmHg·s/mL for increasing Rsys. These are numerical transition brackets, not formal bifurcation points.
 
-### Primary Figure 5: Hysteresis and Memory Loop
-* **Panel A, B & C:** Illustrates directional separation between forward progression routes and return routes.
-* **Panel D & E:** Visualizes post-perturbation divergence timelines tracking resilient recovery paths against permanent attractor transitions.
+At Rsys=1.40, model-derived responses are MAP=104.67 mmHg / CO=4.17 L/min for the upper compensated branch and MAP=75.12 mmHg / CO=2.89 L/min for the lower hypotensive/low-output branch. The model does not explicitly represent coronary flow or myocardial oxygen delivery.
