@@ -1,39 +1,59 @@
 # Reduced-Order Cardiovascular Model: Reproducibility Repository
 
-This repository contains a three-compartment, time-varying-elastance cardiovascular model and Python RK4 simulation/audit workflow. The model is a computational framework; it is not clinically validated.
+This repository contains a periodically forced, three-state lumped cardiovascular model and numerical reproducibility workflow. It is a computational framework, not a clinically validated patient model.
 
-## Implemented model configuration
+## Locked configuration
 
 | Parameter | Value |
 |---|---:|
-| Cardiac period, T | 0.80 s |
-| Systolic elastance phase, T_sys | 0.24 s |
-| Emax / Emin | 2.00 / 0.06 mmHg/mL |
-| Unstressed LV volume, V0 | 10.0 mL |
-| Arterial / venous compliance, Ca / Cv | 1.50 / 100.0 mL/mmHg |
-| Aortic / mitral resistance, Rav / Rmv | 0.010 / 0.008 mmHg·s/mL |
-| Total stressed volume | 1000.0 mL |
-| Afterload feedback: Pcrit / k_sig / alpha / beta_R | 50.0 / 2.0 / 0.50 / 40.0 |
+| Active stressed circulating volume, V_total | 1000.0 mL |
+| Heart rate / period | 75 beats/min / 0.80 s |
+| Systolic activation duration | 0.24 s |
+| Emax / Emin / V0 | 2.00 / 0.06 mmHg/mL / 10.0 mL |
+| Ca / Cv | 1.50 / 100.0 mL/mmHg |
+| Rav / Rmv | 0.010 / 0.008 mmHg·s/mL |
+| alpha / P_crit / beta_R / k_sig | 0.50 / 50.0 mmHg / 40.0 mL/s / 2.0 mmHg |
+| Numerical time step | 0.001 s |
 
-The conserved volume is V_LV + Ca·Pa + Cv·Pv = 1000.0 mL. The Python implementation in `simulations/run_fast_rk4_audit.py` is the executable source for the reproducibility workflows. The MATLAB function in `model/cardiovascular_model.m` implements the corresponding state equations and feedback relation.
+**Volume definition:** V_total=1000.0 mL is the conserved active stressed circulating volume represented by V_LV + Ca·Pa + Cv·Pv. It is not total anatomical blood volume and must not be equated with a whole-body blood-volume estimate.
 
-## Numerical workflow
+## Model-derived operating regimes
 
-- Fixed-step classical fourth-order Runge–Kutta integration.
-- Default time step: 0.001 s (800 integration steps per cardiac period).
-- Forward and reverse Rsys continuation: 0.80–2.00 mmHg·s/mL, 0.02 increments, 300 s per point in the full reproducibility workflow.
-- Fine-grid diagnostic sweep: 0.85–1.50 mmHg·s/mL, 0.01 increments; transition brackets are recorded in the sweep audit log.
-- Requested branch-initialization comparisons at Rsys = 1.24, 1.32, and 1.40.
-- Baseline time-step comparison: 0.01, 0.005, 0.001, and 0.0001 s.
-- Global stressed-volume conservation is checked from the simulated state trajectory.
+At Rsys=1.40 mmHg·s/mL, the independently initialized responses are:
 
-## Reproducibility workflows
+| Branch | MAP | CO | Interpretation |
+|---|---:|---:|---|
+| Upper compensated | 104.67 mmHg | 4.17 L/min | Higher-pressure, higher-output compensated model regime |
+| Lower hypotensive/low-output | 75.12 mmHg | 2.89 L/min | Lower-pressure, lower-output, perfusion-compromised model regime |
 
-- `.github/workflows/ci.yml`: bounded numerical smoke test and output-shape checks.
-- `.github/workflows/generate_sweep_csvs.yml`: full 300-s-per-point sweep, convergence checks, CSV/log generation, and artifact upload.
-- Python 3.11; GitHub Actions pins NumPy 2.1.3, Numba 0.61.2, and llvmlite 0.44.0.
+The lower branch is not normotensive. The model has no explicit coronary circulation, coronary autoregulation, myocardial oxygen-delivery or tissue-ischemia state. Coronary hypoperfusion is therefore not directly calculated or established.
 
-Run locally:
+## Governing model
+
+The state is x=[V_LV, Pa, Pv], with P_LV=E(t)[V_LV−V0]. Strict one-way ideal-diode valves define mitral and aortic flows; Q_sys=(Pa−Pv)/Rsys. The phenomenological feedback is drive=Pa−beta_R·Rsys−P_crit, perf=alpha+(1−alpha)/(1+exp(−drive/k_sig)), and Emax,eff=Emax·perf.
+
+Activation is the compact-support 2π double-cosine 0.5[1−cos(2π·phase/T_sys)] on 0≤phase≤T_sys and zero otherwise. The canonical Python engine uses integer-step cardiac phase indexing, including half-step RK4 phases.
+
+## Continuation thresholds
+
+The full sweep uses Rsys=0.80–2.00 mmHg·s/mL, 0.02 increments and 300 s per point. The fine diagnostic grid uses 0.01 increments. The observed fine-grid intervals are:
+- Decreasing-Rsys transition: [0.930, 0.940] mmHg·s/mL.
+- Increasing-Rsys transition: [1.400, 1.410] mmHg·s/mL.
+
+These are protocol-dependent numerical continuation thresholds detected using a finite MAP-jump rule. They are not formally proven codimension-one saddle-node bifurcations; report the intervals, not exact bifurcation points.
+
+## Poincaré-map stability
+
+The one-cycle map is evaluated at a fixed cardiac phase. Because the model has an exact conserved-volume invariant, physical transverse multipliers are calculated on the two-dimensional fixed-V_total manifold using (V_LV, Pa), with Pv reconstructed from the invariant. Central finite differences are repeated at epsilon=1e-5, 1e-6 and 1e-7. The output records multiplier estimates, their sensitivity and whether all estimated moduli remain below one. The invariant-volume direction is not labelled as a phase-neutral multiplier.
+
+The ideal-diode valve law is piecewise smooth. Epsilon sensitivity is a diagnostic; if sensitivity criteria fail, stability is unresolved. No smooth-valve substitution is silently applied.
+
+## Workflows
+
+- `.github/workflows/ci.yml`: compile, unit tests and bounded numerical checks.
+- `.github/workflows/generate_sweep_csvs.yml`: full 300-s-per-point numerical audit, CSV verification and artifact upload.
+
+Run locally with Python 3.11 and pinned dependencies:
 
 ```bash
 python -m pip install -r requirements.txt
@@ -41,26 +61,10 @@ python -m py_compile simulations/run_fast_rk4_audit.py
 python simulations/run_fast_rk4_audit.py
 ```
 
-For a shorter smoke run, set `AUDIT_SWEEP_SECONDS=2.4`. The baseline convergence integration remains 300 s unless `AUDIT_BASELINE_SECONDS` is changed.
+For a short smoke sweep set `AUDIT_SWEEP_SECONDS=2.4`. This does not shorten the baseline convergence run unless `AUDIT_BASELINE_SECONDS` is also changed.
 
-## Scientific interpretation and limitations
+## Source of truth and limitations
 
-Forward/reverse branch separation in a continuation sweep is evidence of path dependence under that numerical protocol; it does not, by itself, establish two stable periodic orbits or a fold bifurcation. A multistability claim requires independently converged periodic solutions, long-duration persistence, perturbation/recovery tests, and a validated orbital-stability calculation (for example, an appropriately implemented Floquet/Poincaré analysis).
+`simulations/run_fast_rk4_audit.py` is the canonical numerical reproduction engine. The MATLAB model and secondary `src/model/` Python API are maintained to match its locked equations and parameters. Historical scripts and outputs should not be treated as evidence unless they explicitly implement this configuration and are regenerated by the current workflow.
 
-The locked validation candidate is alpha=0.50, k_sig=2.0 mmHg, V_total=1000.0 mL, P_crit=50.0 mmHg, beta_R=40.0, with the compact-support activation 0.5*(1-cos(2*pi*phase/T_sys)) on [0,T_sys] and integer-step cardiac phase indexing in the RK4 audit. The independent reverse continuation starts from a separately initialized state at Rsys=2.00 and proceeds downward.
-
-The focused PR #6 validation at dt=0.001 s reported baseline MAP=104.672612 mmHg at Rsys=1.40, with Cycle_Diff=0 at both 300 and 600 s. At Rsys=1.24, 1.32, and 1.40, both forward- and reverse-initialized trajectories passed Cycle_Diff<1e-8 and Pa trajectory separations were 36.0608, 36.9872, and 36.3696 mmHg, respectively. The forward/upper branch MAPs were 100.9581, 103.5711, and 104.6726 mmHg; the reverse/lower branch MAPs were 72.0376, 73.6302, and 75.1190 mmHg. Thus the lower coexisting branch is hypotensive; only the upper branch is normotensive. These are numerical model results, not clinical observations.
-
-Branch separation and finite-duration periodicity do not by themselves establish orbital stability or a validated fold bifurcation. A stronger multistability claim still requires perturbation/recovery tests and a validated Poincare/Floquet stability calculation. Do not describe both branches as normotensive or claim clinical calibration.
-
-## Generated outputs
-
-The full workflow creates the following files under `results/processed/`:
-
-- `forward_sweep.csv`, `reverse_sweep.csv`, `sweep_comparison.csv`
-- `coexistence_multi_Rsys_summary.csv`, `coexistence_R140_summary.csv`, `coexistence_R140_trajectories.csv`
-- `baseline_summary.csv`, `solver_convergence.csv`
-- `floquet_stability_summary.csv`, `perturbation_experiments_summary.csv`
-- `audit_sweep_transcript.log`, `audit_execution_transcript.log`
-
-A successful workflow means the code executed and its programmed checks passed. It is not a substitute for scientific validation or independent review of the model assumptions.
+Successful workflow completion means the configured computational checks and artifact generation completed. It does not establish empirical calibration, clinical validity or formal analytical bifurcation proof.
