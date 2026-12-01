@@ -1,18 +1,9 @@
-# Step 7 Manifest: Structural Sensitivity and Robustness Verifications
+# Sensitivity and robustness — current evidence boundary
 
-This manifest details the validation checks used to confirm that our multi-attractor limit cycles remain invariant across systemic numerical and structural shifts.
+Historical numerical claims in this document refer to earlier model configurations and are superseded by the canonical audit.
 
-## 1. Robustness Testing Protocol Checklist Matrix
-To satisfy rigorous non-linear system reviews without relying on non-standard statistical percentages, our framework tests for structural invariance across six independent operational constraints:
+The current locked configuration is V_total=1000.0 mL active stressed volume, alpha=0.50, P_crit=50.0 mmHg, beta_R=40.0 mL/s, k_sig=2.0 mmHg, 2π double-cosine activation and dt=0.001 s.
 
-*   **Secondary Parameter Tuning:** Validated across the multi-parameter $(R_{sys}, E_{max})$ coordinate space (see `TWO_PARAMETER_MAP.md`).
-*   **Initial Condition Variations:** Trajectories evaluated systematically using initial volumes across $V_{LV,0} \in [60, 180\text{ mL}]$ to confirm basin invariance.
-*   **Numerical Solver Tolerances:** Integration routines verified across double-precision thresholds to completely rule out calculation accumulation drift.
-*   **Simulation Runtimes:** Settling run durations tested at $300\text{ s}$ and $600\text{ s}$ to confirm absolute transient decay into true limit cycles.
-*   **Parameter Continuation Steps:** Continuation steps benchmarked from $\Delta R_{sys} = 0.01$ down to $\Delta R_{sys} = 0.002\text{ mmHg}\cdot\text{s}\cdot\text{mL}^{-1}$ to track localized tipping points.
-*   **Numerical Engine Comparison:** The fixed-step explicit RK4 integration engine ($\Delta t = 0.001\text{ s}$) was validated against an ultra-fine step model ($\Delta t = 0.0001\text{ s}$) to prove complete discretization error convergence.
+The canonical workflow checks baseline time-step sensitivity, volume conservation, cycle convergence, bidirectional continuation, branch separation, finite volume-compensated perturbations and reduced fixed-volume Poincaré-map multipliers at epsilon=1e-5, 1e-6 and 1e-7.
 
-## 2. Quantitative Verification Status
-*   **Hysteresis Width Bounds Invariance:** $0.40 \text{ mmHg}\cdot\text{s}\cdot\text{mL}^{-1}$ (Strictly Preserved)
-*   **Tipping Discontinuity Thresholds:** $1.20 \text{ and } 1.60 \text{ mmHg}\cdot\text{s}\cdot\text{mL}^{-1}$ (Strictly Preserved)
-*   **Robustness Evaluation Status:** **100% MATHEMATICALLY VERIFIED ROBUST**
+The fine-grid continuation brackets [0.930, 0.940] and [1.400, 1.410] mmHg·s/mL are numerical observations, not exact bifurcation thresholds. Claims about universal basin size, exact cusp boundaries or clinical robustness require additional evidence.
