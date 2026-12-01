@@ -1,29 +1,9 @@
-# Algorithmic Rationale and Solver Selection Mechanics
+# Numerical integration rationale
 
-This document provides the formal software engineering and numerical analysis rationale for selecting an explicit fixed-step Fourth-Order Runge-Kutta (RK4) integration engine rather than adaptive-step solvers (e.g., MATLAB's `ode45` or Python's `scipy.integrate.solve_ivp`) for tracking cardiovascular multistability and hidden-risk phenotypes.
+The canonical implementation uses fixed-step classical RK4 with dt=0.001 s, T=0.80 s and integer-step cardiac phase indexing. The elastance activation is compact-support 2π double-cosine. Mitral and aortic valve flows use continuous but piecewise-smooth ideal-diode laws.
 
-## 1. The Challenge of Discontinuous Valve Snapping
-The governing equations for the aortic and mitral valves utilize conditional non-smooth formulations (ideal diode behavior) to prevent backflow:
-*   $Q_{mitral} = \max\left(0, \frac{P_v - P_{LV}}{R_{mv}}\right)$
-*   $Q_{aortic} = \max\left(0, \frac{P_{LV} - P_a}{R_{av}}\right)$
+Fixed-step integration provides a reproducible time grid and consistent sampling of the periodic forcing. This choice does not, by itself, prove that valve-crossing errors are negligible or that a computed orbit is stable. The workflow therefore includes time-step comparison, cycle-to-cycle diagnostics, volume-invariant checks and a reduced fixed-volume Poincaré-map sensitivity calculation at epsilon=1e-5, 1e-6 and 1e-7.
 
-Adaptive-step solvers frequently experience computational inefficiencies or artificial numerical oscillations when encountering these abrupt state transitions. As the valves snap open or shut, the step size drops aggressively to isolate the discontinuity point, occasionally introducing truncation artifacts that distort subtle limit-cycle boundary trajectories.
+The invariant V_LV+Ca·Pa+Cv·Pv=V_total=1000.0 mL represents active stressed circulating volume, not total anatomical blood volume.
 
-## 2. Mathematical Stability via RK4 Fixed-Step Discretization
-By enforcing a highly refined, fixed step size of $\Delta t = 0.001\text{ s}$ ($1\text{ ms}$), we avoid solver step-size oscillations while ensuring excellent temporal resolution. The explicit RK4 algorithm propagates our state vector $Y = [V_{LV}; P_a; P_v]^T$ across four distinct intermediate slope projections per interval:
-
-$$k_1 = f(t_n, Y_n)$$
-$$k_2 = f\left(t_n + \frac{\Delta t}{2}, Y_n + \frac{\Delta t}{2}k_1\right)$$
-$$k_3 = f\left(t_n + \frac{\Delta t}{2}, Y_n + \frac{\Delta t}{2}k_2\right)$$
-$$k_4 = f(t_n + \Delta t, Y_n + \Delta t \cdot k_3)$$
-
-The final state accumulation step computes an optimal weighted average:
-$$Y_{n+1} = Y_n + \frac{\Delta t}{6}(k_1 + 2k_2 + 2k_3 + k_4)$$
-
-This design produces an accumulation local truncation error bounded at $\mathcal{O}(\Delta t^5)$ and a global error threshold of $\mathcal{O}(\Delta t^4)$. 
-
-## 3. Preservation of History-Dependent Continuation Loops
-Our tracking protocols require passing the final state vector of a converged run directly as the seed initialization for the subsequent adjacent parameter step:
-$$Y_{0}(R_{sys} + \Delta R_{sys}) = Y_{final}(R_{sys})$$
-
-Enforcing an invariant fixed-step grid ensures that the temporal memory effects and state-dependent phase spaces mapped during bidirectional tracking loops represent genuine mathematical features of the ODE system rather than artifacts of a variable time-stepping routine.
+Continuation transition intervals are numerical observations, not formal saddle-node bifurcation proofs. The model is not clinically validated.
