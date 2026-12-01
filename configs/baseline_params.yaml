@@ -1,34 +1,37 @@
-# ========================================================================
-# Title: One Heart in Dual Physiological States and the Emergence of a Hidden Risk Phenotype
-# Configuration: Baseline Physiological Parameters (Table 1 Metrics)
-# Executable audit: simulations/run_fast_rk4_audit.py
-# Conserved stressed volume: V_LV + Ca*Pa + Cv*Pv = 1000.0 mL
-# ========================================================================
-
+# Canonical locked parameter set for the reduced-order cardiovascular model.
+# Vtot is the active stressed circulating volume represented by this lumped model;
+# it is NOT total anatomical blood volume. Coronary flow and myocardial oxygen
+# delivery are not explicit model states.
 pacing_mechanics:
-  HR: 75.0               # Heart Rate (beats/min)
-  T: 0.80                # Cardiac cycle duration (seconds) [60.0 / HR]
-  T_sys_fraction: 0.30   # Systolic activation occupies 30% of the cycle
-
+  HR: 75.0
+  T: 0.80
+  T_sys_fraction: 0.30
+  dt: 0.001
 left_ventricular_properties:
-  Emax: 2.0              # Maximum systolic elastance (mmHg/mL)
-  Emin: 0.06             # Minimum diastolic elastance (mmHg/mL)
-  V0: 10.0               # Unstressed ventricular reference volume (mL)
-
+  Emax: 2.0
+  Emin: 0.06
+  V0: 10.0
 vascular_network_capacities:
-  Ca: 1.5                # Systemic arterial compliance (mL/mmHg)
-  Cv: 100.0              # Systemic venous compliance (mL/mmHg)
-  Vtot: 1000.0           # Conserved total stressed volume (mL)
-
+  Ca: 1.5
+  Cv: 100.0
+  Vtot: 1000.0  # mL active stressed circulating volume, not anatomical blood volume
 hydraulic_valve_resistances:
-  R_av: 0.01             # Aortic valve forward resistance (mmHg*s/mL)
-  R_mv: 0.008            # Mitral valve forward resistance (mmHg*s/mL)
-
+  R_av: 0.01
+  R_mv: 0.008
 nonlinear_afterload_feedback:
-  P_crit: 50.0           # Critical arterial pressure (mmHg)
-  k_sig: 2.0             # Sigmoid pressure scale (mmHg)
-  alpha: 0.50             # Basal contractility/perfusion factor
-  beta_R: 40.0           # Resistance-dependent offset coefficient
-
+  P_crit: 50.0
+  k_sig: 2.0
+  alpha: 0.50
+  beta_R: 40.0  # mL/s; beta_R*Rsys has pressure units (mmHg)
 fixed_baseline_afterload:
-  Rsys: 1.40             # Reference condition for baseline verification (mmHg*s/mL)
+  Rsys: 1.40
+model_derived_operating_regimes:
+  upper_compensated_branch:
+    MAP_mmHg: 104.67
+    CO_L_min: 4.17
+    interpretation: "Upper compensated, higher-output model operating regime"
+  lower_hypoperfused_branch:
+    MAP_mmHg: 75.12
+    CO_L_min: 2.89
+    interpretation: "Lower hypotensive, low-output, perfusion-compromised model regime"
+  coronary_perfusion_note: "Coronary flow and myocardial oxygen delivery are not modeled; coronary hypoperfusion is not directly measured or established."
