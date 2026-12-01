@@ -1,20 +1,11 @@
-# Methods and Analytical Framework
+# Methods and numerical analysis
 
-## Model Formulations
-The closed-loop lumped-parameter model tracks the interaction between the systemic circulation and ventricular pump metrics using three differential state variables:
-1. **Left Ventricular Volume ($V_{LV}$)**
-2. **Systemic Arterial Pressure ($P_a$)**
-3. **Systemic Venous Pressure ($P_v$)**
+The canonical implementation is the Numba-accelerated fixed-step RK4 engine in `simulations/run_fast_rk4_audit.py`. It integrates [V_LV, Pa, Pv] using dt=0.001 s, T=0.80 s and T_sys=0.24 s. Cardiac phase is indexed by integer integration steps, including half-step phase evaluation at intermediate RK4 stages.
 
-### Left Ventricular Compartment
-The time-varying elastance function $E(t)$ drives time-dependent left ventricular pressure calculation:
-$$P_{LV}(t) = E(t)[V_{LV}(t) - V_0]$$
+The model uses compact-support 2π double-cosine activation, strict one-way ideal-diode mitral and aortic valve flows, and the locked phenomenological afterload-dependent contractility relation documented in `docs/model_equations.md`.
 
-### Volumetric Preservation & Conservation of Mass
-Fluid updates between compartments adhere to hydraulic pressure gradients and valve configurations:
-$$\frac{dV_{LV}}{dt} = Q_{mitral} - Q_{aortic}$$
-$$\frac{dP_a}{dt} = \frac{Q_{aortic} - Q_{sys}}{C_a}$$
-$$\frac{dP_v}{dt} = \frac{Q_{sys} - Q_{mitral}}{C_v}$$
+Forward and reverse Rsys continuation use independent endpoint initializations. A MAP-jump criterion identifies numerical transition intervals on the selected grid. These are protocol-dependent continuation observations, not formal codimension-one saddle-node bifurcation proofs.
 
-where systemic flow rate is defined as:
-$$Q_{sys} = \frac{P_a - P_v}{R_{sys}}$$
+At selected Rsys values, independently initialized trajectories are integrated and compared for cycle-to-cycle convergence and pressure-trajectory separation. The one-cycle Poincaré map is finite-differenced on the two-dimensional fixed-V_total manifold. Physical transverse multipliers are evaluated at epsilon=1e-5, 1e-6 and 1e-7 to expose sensitivity around piecewise-smooth valve switching surfaces.
+
+All outputs are model-derived. The model has no explicit coronary circulation or myocardial oxygen-delivery state and is not clinically validated.
