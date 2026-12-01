@@ -1,7 +1,7 @@
 =================================================================
          REPRODUCIBILITY AUDIT TASK COMPLIANCE STATEMENT         
 =================================================================
-Execution Timestamp: 2026-12-01 19:56:30 UTC
+Execution Timestamp: 2026-12-01 19:58:05 UTC
 Numerical Solver Engine: Shared RK4 Core (Nonlinear Model)
 
 1. Global Stressed-Volume Drift (300 s): 1.205080e-11 mL
@@ -11,5 +11,5 @@ Numerical Solver Engine: Shared RK4 Core (Nonlinear Model)
 5. Baseline Outputs (Rsys = 1.40): MAP = 104.6726 mmHg | SV = 55.6438 mL | CO = 4.1733 L/min
 6. Max Successive-Cycle Difference at Rsys=1.40 (300 s): 0.000000e+00
 7. Max Successive-Cycle Difference at Rsys=1.40 (600 s): 0.000000e+00
-8. Periodic-orbit convergence is NOT ESTABLISHED by these finite-duration checks; do not label sweep branches as stable limit cycles without further validation.
+8. Finite-duration periodicity alone does not establish orbital stability; interpret it together with the fixed-volume reduced Poincare multipliers and their epsilon sensitivity.
 =================================================================
