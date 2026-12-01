@@ -1,8 +1,7 @@
-# Verification Provenance and Release Lock Manifest
+# Verification provenance
 
-*   **Target Software Codebase:** MATLAB R2024a Runtime Environment
-*   **Release Version Target Lock:** Production v1.0.0
-*   **Active Tracking Commit Hash SHA:** `1b9bb84`
+The historical commit hash and software-release assertions previously recorded in this file are superseded.
 
-Every numerical output data sheet and trajectory table compiled across this repository has been generated using the exact version control state tracked by this commit lock.
+The current reproducibility source is the main-branch version of `simulations/run_fast_rk4_audit.py`, with the locked configuration in `configs/baseline_params.yaml`. Numerical outputs must be identified by the Git commit SHA and Actions run that generated the current files in `results/processed/`.
 
+The model uses V_total=1000.0 mL active stressed volume, alpha=0.50, P_crit=50.0 mmHg, beta_R=40.0 mL/s, k_sig=2.0 mmHg, 2π double-cosine activation and dt=0.001 s. Historical run identifiers are not provenance for current outputs.

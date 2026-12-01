@@ -1,17 +1,11 @@
 function E_t = elastance_function(t, p)
-    % ELASTANCE_FUNCTION Computes the periodic time-varying ventricular elastance E(t)
-    % Drives cyclic contraction and relaxation phases across the cardiac cycle.
-    
-    tc = mod(t, p.T); % Calculate time point normalized within the local cardiac cycle duration
-    
-    % Normalized activation scaling curve matching Suga & Sagawa dynamics
-    if tc <= 0.3 * p.T
-        act = (1 - cos(pi * tc / (0.3 * p.T))) / 2;
-    elseif tc <= 0.45 * p.T
-        act = (1 + cos(pi * (tc - 0.3 * p.T) / (0.15 * p.T))) / 2;
+    % Compact-support 2*pi double-cosine activation used by the canonical model.
+    tc = mod(t, p.T);
+    T_sys = 0.30 * p.T;
+    if tc <= T_sys
+        activation = 0.5 * (1.0 - cos(2.0 * pi * tc / T_sys));
     else
-        act = 0;
+        activation = 0.0;
     end
-    
-    E_t = p.Emin + (p.Emax - p.Emin) * act;
+    E_t = p.emin + (p.emax - p.emin) * activation;
 end

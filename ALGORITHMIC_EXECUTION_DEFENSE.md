@@ -1,19 +1,11 @@
-# Algorithmic Execution Defense: Invariant Limits and Stability Verification
+# Algorithmic execution and verification boundary
 
-This document provides a formal computational defense of the mathematical stability and deterministic properties of our lumped-parameter cardiovascular network. It explicitly details how the model achieves self-stabilizing boundary states without relying on stochastic variables or loose estimation tolerances.
+This document supersedes historical assertions that the repository had already proven globally stable limit cycles or eliminated all numerical artifacts.
 
-## 1. Absolute Elimination of Stochastic Artifacts via Determinism
-A common source of replication failure in computational physiology is the undocumented use of randomized parameter matrices or arbitrary noise seeds. To establish total transparency:
-*   **Stochastic Settings:** `Deterministic (None)` is rigidly maintained across all operational loops.
-*   **Mechanistic Rationale:** The system behaves as a pure deterministic network of coupled non-linear ordinary differential equations (ODEs). Under identical fixed parameter constraints, the system trajectory is governed exclusively by the initial state position relative to the state-space basin boundaries. This ensures that the coexisting stable branches are an inherent structural trait of the equations rather than a product of statistical seed luck.
+The canonical executable is `simulations/run_fast_rk4_audit.py`. It uses fixed-step RK4 (dt=0.001 s), integer-step phase indexing, compact-support 2π double-cosine activation, ideal-diode valves and the locked afterload feedback. The model state is [V_LV, Pa, Pv] and the invariant is V_LV+Ca·Pa+Cv·Pv=V_total=1000.0 mL active stressed volume, not total anatomical blood volume.
 
-## 2. Mathematical Rigor of the Terminal Convergence Filter
-To guarantee that reported mean arterial pressures ($MAP$) represent true, steady-state limit-cycle configurations rather than short-term transient tracks, the simulation drivers enforce a strict algebraic convergence gate:
-$$\text{Terminal Cycle Euclidean Variance } < 1 \times 10^{-4}$$
+The full audit checks finite-duration cycle differences, volume conservation, bidirectional continuation, branch separation, perturbation responses and a reduced fixed-volume Poincaré map. The latter is finite-differenced at epsilon=1e-5, 1e-6 and 1e-7. Because valve switching is piecewise smooth, epsilon sensitivity remains a reported diagnostic.
 
-### Verification Execution Sequence
-1.  **Transient Phase Decay Allocation:** Simulations integrate for an extensive duration of $t_{sim} = 300\text{ s}$ per parameter coordinate, equivalent to $375$ consecutive cardiac cycles.
-2.  **Cycle-to-Cycle Variance Extraction:** The codebase isolates the final two consecutive cycles ($\text{Cycle}_n$ and $\text{Cycle}_{n-1}$) by slicing the terminal tracking index window.
-3.  **Euclidean Distance Gate:** The element-wise mean-squared error deviation between these adjacent orbits must fall below the absolute $10^{-4}$ threshold. 
+Observed transition intervals are [0.930, 0.940] mmHg·s/mL for decreasing Rsys and [1.400, 1.410] for increasing Rsys. These are numerical continuation thresholds, not formal saddle-node proofs.
 
-This strict convergence criterion ensures that all localized high-frequency numerical transients driven by non-smooth valve closures are completely dampened, mathematically proving that our reported hidden-risk phenotype rests upon stable, self-sustaining attractors.
+No computational check in this repository constitutes clinical validation. The model does not explicitly simulate coronary flow or myocardial oxygen delivery.

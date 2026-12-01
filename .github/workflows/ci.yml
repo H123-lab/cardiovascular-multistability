@@ -12,6 +12,9 @@ on:
       - 'model/**'
       - '.github/workflows/**'
       - 'requirements.txt'
+      - 'configs/**'
+      - 'README.md'
+      - 'docs/**'
   workflow_dispatch:
 
 permissions:
@@ -33,6 +36,10 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           python -m pip install numpy==2.1.3 numba==0.61.2 llvmlite==0.44.0
+      - name: Run Python unit tests
+        run: |
+          python -m pip install pytest
+          python -m pytest -q
       - name: Compile audit script
         run: python -m py_compile simulations/run_fast_rk4_audit.py
       - name: Run bounded smoke audit
@@ -67,8 +74,9 @@ jobs:
               floquet_rows = list(csv.DictReader(stream))
           assert len(floquet_rows) == 6, f'expected six Floquet rows, got {len(floquet_rows)}'
           for row in floquet_rows:
-              assert float(row['neutral_multiplier_distance']) < 1e-5, row
+              assert float(row['max_multiplier_spread']) <= 2e-2, row
               assert float(row['max_transverse_multiplier_modulus']) < 1.0, row
-              assert row['strict_orbital_stability'] == '1', row
-          print('PASS all six Floquet orbit stability rows')
+              assert row['epsilon_sensitivity_pass'] == '1', row
+              assert row['fixed_volume_transverse_stability'] == '1', row
+          print('PASS all six fixed-volume reduced Poincare-map stability rows')
           PY

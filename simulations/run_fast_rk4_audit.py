@@ -18,7 +18,7 @@ Cv = 100.0
 inv_Rav = 1.0 / 0.01
 inv_Rmv = 1.0 / 0.008
 
-# Nonlinear Coronary-Afterload Coupling Parameters
+# Nonlinear afterload-dependent contractility feedback parameters
 P_crit = 50.0
 k_sig = 2.0
 alpha = 0.50
@@ -125,20 +125,41 @@ def trapz_map(pa_cycle, dt):
 
 
 
-def poincare_monodromy(x_star, Rsys, dt, epsilon=1e-6):
-    """Central-difference Jacobian of the exact one-cycle RK4 Poincare map."""
-    matrix = np.empty((3, 3), dtype=np.float64)
-    for j in range(3):
-        xp = np.asarray(x_star, dtype=np.float64).copy()
-        xm = np.asarray(x_star, dtype=np.float64).copy()
-        xp[j] += epsilon
-        xm[j] -= epsilon
-        yp = rk4_integrate(float(xp[0]), float(xp[1]), float(xp[2]), float(Rsys), dt, T, 1)[:, -1]
-        ym = rk4_integrate(float(xm[0]), float(xm[1]), float(xm[2]), float(Rsys), dt, T, 1)[:, -1]
-        matrix[:, j] = (yp - ym) / (2.0 * epsilon)
-    eigvals = np.linalg.eigvals(matrix)
-    neutral_idx = int(np.argmin(np.abs(eigvals - 1.0)))
-    return matrix, eigvals, neutral_idx
+def reduced_poincare_jacobian(x_star, Rsys, dt, epsilon, V_total=1000.0):
+    """One-cycle Poincare Jacobian restricted to the fixed-volume manifold.
+
+    Coordinates are (V_LV, Pa); Pv is reconstructed from
+    V_LV + Ca*Pa + Cv*Pv = V_total for every perturbed initial condition.
+    This removes the invariant-volume direction from the physical transverse
+    multipliers. The map is evaluated at a fixed cardiac phase.
+    """
+    y_star = np.asarray(x_star[:2], dtype=np.float64)
+    matrix = np.empty((2, 2), dtype=np.float64)
+    for j in range(2):
+        yp0, ym0 = y_star.copy(), y_star.copy()
+        yp0[j] += epsilon
+        ym0[j] -= epsilon
+        pvp = (V_total - yp0[0] - Ca * yp0[1]) / Cv
+        pvm = (V_total - ym0[0] - Ca * ym0[1]) / Cv
+        out_p = rk4_integrate(float(yp0[0]), float(yp0[1]), float(pvp), float(Rsys), dt, T, 1)[:2, -1]
+        out_m = rk4_integrate(float(ym0[0]), float(ym0[1]), float(pvm), float(Rsys), dt, T, 1)[:2, -1]
+        matrix[:, j] = (out_p - out_m) / (2.0 * epsilon)
+    eigvals = np.asarray(sorted(np.linalg.eigvals(matrix), key=lambda z: (abs(z), z.real, z.imag)))
+    return matrix, eigvals
+
+
+def assess_reduced_poincare_stability(x_star, Rsys, dt, V_total=1000.0):
+    """Evaluate reduced-map multipliers at epsilon=1e-5, 1e-6 and 1e-7."""
+    epsilons = (1e-5, 1e-6, 1e-7)
+    evaluations = {}
+    for epsilon in epsilons:
+        evaluations[epsilon] = reduced_poincare_jacobian(x_star, Rsys, dt, epsilon, V_total)
+    reference = evaluations[1e-6][1]
+    spread = max(float(np.max(np.abs(evaluations[eps][1] - reference))) for eps in epsilons)
+    max_modulus = max(float(np.max(np.abs(evaluations[eps][1]))) for eps in epsilons)
+    sensitivity_pass = spread <= 2e-2
+    stable_all_steps = all(bool(np.all(np.abs(evaluations[eps][1]) < 1.0)) for eps in epsilons)
+    return evaluations, spread, max_modulus, sensitivity_pass, stable_all_steps
 
 def main():
     dt = 0.001
@@ -208,7 +229,7 @@ def main():
          open("results/processed/floquet_stability_summary.csv", "w") as ff:
         fc.write("Rsys,Init_Source,MAP_mmHg,SV_mL,CO_L_min,Pa_Max_mmHg,Pa_Min_mmHg,VLV_Max_mL,VLV_Min_mL,Cycle_Diff,Max_Traj_Sep\n")
         f140.write("Trial,MAP_mmHg,VLV_Max_mL,VLV_Min_mL,Successive_Cycle_Diff\n")
-        ff.write("Rsys,Orbit,MAP_mmHg,Cycle_Diff,epsilon,M11,M12,M13,M21,M22,M23,M31,M32,M33,mu1_real,mu1_imag,mu1_modulus,mu2_real,mu2_imag,mu2_modulus,mu3_real,mu3_imag,mu3_modulus,neutral_multiplier_distance,max_transverse_multiplier_modulus,strict_orbital_stability\n")
+        ff.write("Rsys,Orbit,MAP_mmHg,Cycle_Diff,epsilon_values,mu1_eps1e-5_real,mu1_eps1e-5_imag,mu1_eps1e-5_modulus,mu2_eps1e-5_real,mu2_eps1e-5_imag,mu2_eps1e-5_modulus,mu1_eps1e-6_real,mu1_eps1e-6_imag,mu1_eps1e-6_modulus,mu2_eps1e-6_real,mu2_eps1e-6_imag,mu2_eps1e-6_modulus,mu1_eps1e-7_real,mu1_eps1e-7_imag,mu1_eps1e-7_modulus,mu2_eps1e-7_real,mu2_eps1e-7_imag,mu2_eps1e-7_modulus,max_multiplier_spread,max_transverse_multiplier_modulus,epsilon_sensitivity_pass,fixed_volume_transverse_stability\n")
 
         perturbation_reference = {}
         for r_val in [1.24, 1.32, 1.40]:
@@ -236,19 +257,24 @@ def main():
                     "Lower_Hypoperfused": (cycB.copy(), float(mB)),
                 }
 
-            # Finite-difference the one-cycle map from each final-cycle phase-zero state.
+            # Estimate physical transverse multipliers on the fixed-volume manifold.
+            # Repeating three epsilon values exposes sensitivity near ideal-diode
+            # valve switching surfaces; no invariant-volume multiplier is labelled
+            # as an autonomous-orbit phase-neutral multiplier.
             for orbit_name, cycle, orbit_map, orbit_err in (("Upper_Compensated", cycA, mA, errA), ("Lower_Hypoperfused", cycB, mB, errB)):
-                monodromy, multipliers, neutral_idx = poincare_monodromy(cycle[:, 0], r_val, dt, 1e-6)
-                order = [neutral_idx] + [i for i in range(3) if i != neutral_idx]
-                ordered = multipliers[order]
-                transverse_max = float(np.max(np.abs(ordered[1:])))
-                neutral_distance = float(abs(ordered[0] - 1.0))
-                stable = bool(neutral_distance < 1e-5 and transverse_max < 1.0)
-                matrix_fields = [f"{value:.12e}" for value in monodromy.ravel()]
-                eigen_fields = []
-                for value in ordered:
-                    eigen_fields.extend((f"{value.real:.12e}", f"{value.imag:.12e}", f"{abs(value):.12e}"))
-                ff.write(f"{r_val:.2f},{orbit_name},{orbit_map:.9f},{orbit_err:.6e},1.0e-6," + ",".join(matrix_fields + eigen_fields) + f",{neutral_distance:.12e},{transverse_max:.12e},{int(stable)}\n")
+                evaluations, multiplier_spread, transverse_max, sensitivity_pass, stable_all_steps = assess_reduced_poincare_stability(
+                    cycle[:, 0], r_val, dt, V_total=1000.0
+                )
+                fields = []
+                for epsilon in (1e-5, 1e-6, 1e-7):
+                    for value in evaluations[epsilon][1]:
+                        fields.extend((f"{value.real:.12e}", f"{value.imag:.12e}", f"{abs(value):.12e}"))
+                fixed_volume_stability = bool(sensitivity_pass and stable_all_steps)
+                ff.write(
+                    f"{r_val:.2f},{orbit_name},{orbit_map:.9f},{orbit_err:.6e},1e-5;1e-6;1e-7,"
+                    + ",".join(fields)
+                    + f",{multiplier_spread:.12e},{transverse_max:.12e},{int(sensitivity_pass)},{int(fixed_volume_stability)}\n"
+                )
 
             fc.write(f"{r_val:.2f},Forward_Branch_Init,{mA:.6f},{svA:.6f},{coA:.6f},{np.max(cycA[1, :]):.6f},{np.min(cycA[1, :]):.6f},{np.max(cycA[0, :]):.6f},{np.min(cycA[0, :]):.6f},{errA:.6e},{sep:.6f}\n")
             fc.write(f"{r_val:.2f},Reverse_Branch_Init,{mB:.6f},{svB:.6f},{coB:.6f},{np.max(cycB[1, :]):.6f},{np.min(cycB[1, :]):.6f},{np.max(cycB[0, :]):.6f},{np.min(cycB[0, :]):.6f},{errB:.6e},{sep:.6f}\n")
@@ -443,7 +469,7 @@ def main():
                 fexec.write(f"5. Baseline Outputs (Rsys = 1.40): MAP = {m_001:.4f} mmHg | SV = {sv_base:.4f} mL | CO = {co_base:.4f} L/min\n")
                 fexec.write(f"6. Max Successive-Cycle Difference at Rsys=1.40 (300 s): {per_err_base:.6e}\n")
                 fexec.write(f"7. Max Successive-Cycle Difference at Rsys=1.40 (600 s): {r140_600_cycle_diff:.6e}\n")
-                fexec.write("8. Periodic-orbit convergence is NOT ESTABLISHED by these finite-duration checks; do not label sweep branches as stable limit cycles without further validation.\n")
+                fexec.write("8. Finite-duration periodicity alone does not establish orbital stability; interpret it together with the fixed-volume reduced Poincare multipliers and their epsilon sensitivity.\n")
                 fexec.write("=================================================================\n")
 
         with open("results/processed/audit_sweep_transcript.log", "w") as flog:
@@ -479,12 +505,15 @@ def main():
                     point_checks.append((r_value, cyc_ok, sep_ok))
                 if all(cyc_ok and sep_ok for _, cyc_ok, sep_ok in point_checks):
                     flog.write("  -> PASS at Rsys=1.24, 1.32, and 1.40: both branches Cycle_Diff < 1e-8 and Pa Max_Traj_Sep > 5 mmHg at every point.\n")
-                    flog.write("  -> The upper/forward branch is normotensive; the lower/reverse branch is hypotensive and must not be described as normotensive.\n")
+                    flog.write("  -> The upper/forward branch is the compensated higher-output response; the lower/reverse branch is hypotensive and low-output.\n")
+                    flog.write("  -> Coronary flow and myocardial oxygen delivery are not explicit states; coronary hypoperfusion is not directly measured.\n")
                 else:
                     for r_value, cyc_ok, sep_ok in point_checks:
                         flog.write(f"  -> Rsys={r_value:.2f}: periodicity={'PASS' if cyc_ok else 'FAIL'}, separation={'PASS' if sep_ok else 'FAIL'}.\n")
                     flog.write("  -> Coexistence criteria are not satisfied at every requested resistance point.\n")
-                flog.write("  -> Finite-duration periodicity and trajectory separation are numerical evidence of coexisting responses under this protocol, not a Floquet/orbital-stability proof.\n\n")
+                flog.write("  -> Coexistence and finite-duration periodicity are numerical observations under this protocol.\n")
+                flog.write("  -> Fixed-volume reduced Poincare multipliers are reported separately at epsilon=1e-5, 1e-6 and 1e-7; see floquet_stability_summary.csv.\n")
+                flog.write("  -> Fine-grid brackets are numerical continuation thresholds, not formally proven codimension-one saddle-node bifurcations.\n\n")
                 flog.write(f"ANALYSIS 4 — SWEEP-RESOLUTION & SETTLING ROBUSTNESS (dRsys = 0.01, {sweep_seconds:g}s/step):\n")
                 if len(fj_fine) > 0 and len(rj_fine) > 0:
                     fi_f = int(fj_fine[0])

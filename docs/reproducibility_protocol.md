@@ -1,25 +1,11 @@
-# Reproducibility Protocol and Workflow Schema
+# Reproducibility protocol
 
-This execution profile maps out the exact computational settings and parameter tracking loops required to replicate the bistable and hysteretic transitions.
+The canonical numerical source is `simulations/run_fast_rk4_audit.py`. The locked parameter set is defined in `configs/baseline_params.yaml` and uses V_total=1000.0 mL active stressed volume (not total anatomical blood volume), alpha=0.50, P_crit=50.0 mmHg, beta_R=40.0 mL/s, k_sig=2.0 mmHg, 2π double-cosine activation and dt=0.001 s.
 
-## 1. Solver and Discretization Settings
-- **Algorithm Engine:** Explicit fixed-step Fourth-Order Runge-Kutta (RK4) integration scheme.
-- **Time Step Size ($\Delta t$):** $0.001 \text{ s}$ ($1\text{ ms}$ fixed increments) to ensure tracking resolution stability.
-- **Total Simulation Run Duration ($t_{sim}$):** $300 \text{ s}$ per parameter coordinate to ensure full decay of short-term numerical transients.
-- **Convergence Metric:** Stable limit cycles are confirmed when cycle-to-cycle quantitative variation drops below $<0.1\%$ across consecutive state paths.
+The full workflow uses 300 s per coarse continuation point, Rsys=0.80–2.00 mmHg·s/mL and 0.02 increments. The fine diagnostic grid uses 0.01 increments. Observed intervals are [0.930, 0.940] for decreasing Rsys and [1.400, 1.410] for increasing Rsys. These are protocol-dependent numerical transition brackets, not proven codimension-one saddle-node bifurcations.
 
-## 2. Bidirectional Continuity Execution Logic
-To cleanly map out the $0.40 \text{ mmHg}\cdot\text{s}\cdot\text{mL}^{-1}$ wide hysteresis window, the script implements two distinct sweeps:
+The fixed-phase Poincaré map is reduced to the two-dimensional fixed-volume manifold. Physical transverse multipliers are evaluated with central differences at epsilon=1e-5, 1e-6 and 1e-7. The output records sensitivity because ideal-diode valve crossings are piecewise smooth.
 
-### The Forward Tracking Loop
-1. Initialize the parameter array with $R_{sys} = 0.5 \text{ mmHg}\cdot\text{s}\cdot\text{mL}^{-1}$.
-2. Run integration for $300 \text{ s}$ until state cycle boundaries stabilize.
-3. Step $R_{sys}$ upward by increments of $0.01 \text{ mmHg}\cdot\text{s}\cdot\text{mL}^{-1}$.
-4. Use the final state endpoint vector of the previous run as the seed initial condition for the next step.
-5. Record the catastrophic jump point coordinate where State A collapses into State B ($R_{sys} \approx 1.60 \text{ mmHg}\cdot\text{s}\cdot\text{mL}^{-1}$).
+At Rsys=1.40, the model-derived upper compensated branch has MAP=104.67 mmHg and CO=4.17 L/min; the lower hypotensive/low-output branch has MAP=75.12 mmHg and CO=2.89 L/min. Coronary flow and myocardial oxygen delivery are not modeled, so coronary hypoperfusion is not directly established.
 
-### The Reverse Tracking Loop
-1. Initialize execution at the upper limit parameter ($R_{sys} = 2.0 \text{ mmHg}\cdot\text{s}\cdot\text{mL}^{-1}$).
-2. Step $R_{sys}$ backward iteratively using decrements of $0.01 \text{ mmHg}\cdot\text{s}\cdot\text{mL}^{-1}$.
-3. Pass the converged state solutions downstream to the subsequent lower coordinate.
-4. Document the lower saddle-node threshold point where the state collapses back into State A ($R_{sys} \approx 1.20 \text{ mmHg}\cdot\text{s}\cdot\text{mL}^{-1}$).
+All results are model-derived and not clinical validation.

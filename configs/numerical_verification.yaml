@@ -1,20 +1,28 @@
-# ========================================================================
-# Configuration: Numerical Rigor & Time-Step Convergence Validation
-# Purpose: Verifies step independence and ensures limits exclude code artifacts
-# ========================================================================
-
+# Numerical verification settings for the canonical locked model.
 solver_integration_settings:
-  algorithm: "Explicit Fourth-Order Runge-Kutta Engine (RK4 Solver)"
-  base_time_step_dt: 0.001 # Primary 1 ms tracking resolution used in manuscript
-  run_duration_tsim: 300.0 # Time provided per step to allow short-term transients to decay (s)
-
+  algorithm: "Classical fixed-step fourth-order Runge-Kutta"
+  base_time_step_dt: 0.001
+  run_duration_tsim: 300.0
+  cardiac_period_T: 0.80
+  systolic_duration_T_sys: 0.24
+  elastance_activation: "compact-support 2*pi double-cosine"
+  phase_indexing: "integer-step with RK4 half-step phases"
 convergence_unit_gates:
-  tolerance_threshold: 0.001 # Cycle-to-cycle numerical deviations must fall under < 0.1%
-  terminal_window_slice: 0.05 # Extract performance metrics exclusively from final 5% timeline
-
+  cycle_difference_threshold: 1.0e-8
+  stressed_volume_drift_target_mL: 1.0e-8
 temporal_step_refinement_matrix:
-  test_steps:
-    - 0.010              # Coarse screening checkpoint step size (seconds)
-    - 0.005              # Intermediate refinement step size (seconds)
-    - 0.001              # Fine precision baseline step size (seconds)
-  maximum_allowable_step_variance: 0.05 # Absolute calculated MAP drift margin limit (mmHg)
+  test_steps: [0.010, 0.005, 0.001, 0.0001]
+  primary_reference_step: 0.001
+  fine_reference_step: 0.0001
+  max_MAP_difference_primary_vs_fine_mmHg: 0.001
+poincare_stability:
+  method: "two-dimensional Poincare map restricted to fixed V_total manifold"
+  finite_difference_epsilons: [1.0e-5, 1.0e-6, 1.0e-7]
+  maximum_multiplier_spread: 0.02
+  transverse_multiplier_modulus_limit: 1.0
+continuation:
+  coarse_Rsys_range: [0.80, 2.00]
+  coarse_step: 0.02
+  fine_step: 0.01
+  transition_detection: "absolute MAP jump > 5 mmHg"
+  interpretation: "numerically observed transition brackets; not formal saddle-node bifurcation proof"

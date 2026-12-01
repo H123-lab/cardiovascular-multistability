@@ -1,29 +1,18 @@
-# ========================================================================
-# Configuration: Deterministic Range Continuations & One-At-A-Time Sweeps
-# Purpose: Maps out the emergence thresholds of the coexisting bistable regimes
-# ========================================================================
-
+# Continuation settings for the locked model.
 primary_control_variable_sweep:
-  parameter_name: "Systemic Vascular Resistance"
+  parameter_name: "Systemic vascular resistance"
   symbol: "Rsys"
-  lower_bound: 0.5
-  upper_bound: 2.0
+  lower_bound: 0.80
+  upper_bound: 2.00
   step_size: 0.02
   units: "mmHg*s/mL"
-
-secondary_sensitivity_bounds:
-  Emax:
-    min: 1.5
-    max: 3.0
-    step: 0.05
-    units: "mmHg/mL"
-  Ca:
-    min: 1.0
-    max: 2.5
-    step: 0.05
-    units: "mL/mmHg"
-  Cv:
-    min: 60.0
-    max: 150.0
-    step: 2.0
-    units: "mL/mmHg"
+  full_workflow_seconds_per_point: 300.0
+fine_diagnostic_sweep:
+  lower_bound: 0.85
+  upper_bound: 1.50
+  step_size: 0.01
+  units: "mmHg*s/mL"
+  observed_reverse_transition_bracket: [0.930, 0.940]
+  observed_forward_transition_bracket: [1.400, 1.410]
+  interpretation: "protocol-dependent numerical continuation intervals, not proven saddle-node bifurcations"
+coexistence_check_points: [1.24, 1.32, 1.40]

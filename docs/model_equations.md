@@ -1,37 +1,34 @@
-# Governing Equations and Sign Conventions
+# Governing equations and sign conventions
 
-The integrated cardiovascular network is modeled using a deterministic system of nonlinear coupled ordinary differential equations (ODEs) representing volume conservation and pressure-flow mechanics.
+## State and conserved volume
 
-## 1. State Variables
-The model dynamics are completely defined by three primary state variables:
-- $V_{LV}(t)$: Left ventricular volume ($\text{mL}$)
-- $P_a(t)$: Systemic arterial pressure ($\text{mmHg}$)
-- $P_{v}(t)$: Systemic venous pressure ($\text{mmHg}$)
+The state is x(t)=[V_LV(t), Pa(t), Pv(t)]. The active stressed-volume invariant is V_total=V_LV+Ca·Pa+Cv·Pv=1000.0 mL. This is the volume represented by the reduced-order compartments, not total anatomical blood volume.
 
-## 2. Ventricular Pressure Mechanics
-Left ventricular pressure ($P_{LV}$) is calculated using the time-varying elastance framework:
-$$P_{LV}(t) = E(t) \cdot [V_{LV}(t) - V_0]$$
+## Time-varying elastance and feedback
 
-where the periodic driver function $E(t)$ is bounded by contractility metrics:
-$$E(t) = E_{min} + \frac{E_{max} - E_{min}}{2} \cdot f(t)$$
+P_LV(t)=E(t)[V_LV(t)−V0]. The compact-support 2π double-cosine activation is a(phase)=0.5[1−cos(2π·phase/T_sys)] for 0≤phase≤T_sys, and zero otherwise; T_sys=0.24 s.
 
-## 3. Coupled Ordinary Differential Equations
-The volumetric and pressure changes across consecutive cardiac cycles are governed by mass conservation equations:
+drive=Pa−beta_R·Rsys−P_crit
+perf=alpha+(1−alpha)/(1+exp(−drive/k_sig))
+Emax,eff=Emax·perf
+E(t)=Emin+(Emax,eff−Emin)·a(phase)
 
-$$\frac{dV_{LV}}{dt} = Q_{mitral} - Q_{aortic}$$
+Locked feedback values are alpha=0.50, k_sig=2.0 mmHg, P_crit=50.0 mmHg and beta_R=40.0 mL/s.
 
-$$\frac{dP_a}{dt} = \frac{Q_{aortic} - Q_{sys}}{C_a}$$
+## Flow laws
 
-$$\frac{dP_v}{dt} = \frac{Q_{sys} - Q_{mitral}}{C_v}$$
+Q_av=max(P_LV−Pa,0)/Rav
+Q_mv=max(Pv−P_LV,0)/Rmv
+Q_sys=(Pa−Pv)/Rsys
 
-## 4. Directional Sign Conventions & Flow Rules
-Flow rates are driven by pressure gradients across hydraulic compartment configurations. Unidirectional valve properties are enforced using ideal diode assumptions:
+## Coupled equations
 
-- **Aortic Outflow ($Q_{aortic}$):** Outward from LV to the arterial reservoir. High-pressure driven.
-  $$Q_{aortic} = \begin{cases} \frac{P_{LV} - P_a}{R_{valve,av}} & \text{if } P_{LV} > P_a \\ 0 & \text{if } P_{LV} \le P_a \end{cases}$$
+dV_LV/dt=Q_mv−Q_av
+dPa/dt=(Q_av−Q_sys)/Ca
+dPv/dt=(Q_sys−Q_mv)/Cv
 
-- **Mitral Inflow ($Q_{mitral}$):** Inward from the venous pool to fill the LV. Preload driven.
-  $$Q_{mitral} = \begin{cases} \frac{P_v - P_{LV}}{R_{valve,mv}} & \text{if } P_v > P_{LV} \\ 0 & \text{if } P_v \le P_{LV} \end{cases}$$
+The equations conserve V_total at the continuous-equation level. The ideal-diode valve law is continuous but piecewise smooth at switching surfaces.
 
-- **Systemic Capillary Flow ($Q_{sys}$):** Drainage from arterial to venous storage. Resistance-limited.
-  $$Q_{sys} = \frac{P_a - P_v}{R_{sys}}$$
+## Interpretation boundary
+
+There is no explicit coronary compartment, coronary flow, autoregulation or myocardial oxygen-delivery state. The lower operating branch may be described as hypotensive, low-output and perfusion-compromised within the model; coronary hypoperfusion is not directly calculated.
