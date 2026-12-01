@@ -1,19 +1,26 @@
-# Parameter Dictionary and Literature Provenance
+# Parameter dictionary and units
 
-This directory catalogs the primary mechanical constraints, definitions, units, and verification sources for the parameters utilized across all sweeps.
+All values refer to the locked configuration in `configs/baseline_params.yaml`.
 
-| Symbol | Parameter Name | Baseline Value | Units | Provenance / Source Justification | Physiological Context |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| $HR$ | Heart Rate | 75 | $\text{beats}\cdot\text{min}^{-1}$ | Guyton & Hall (2021) [20] | Baseline adult resting state pacing frequency. |
-| $E_{max}$ | Maximum Ventricular Elastance | 2.0 | $\text{mmHg}\cdot\text{mL}^{-1}$ | Suga & Sagawa (1974) [16] | Primary indicator of peak left ventricular systolic contractility. |
-| $E_{min}$ | Minimum Ventricular Elastance | 0.06 | $\text{mmHg}\cdot\text{mL}^{-1}$ | Heldt et al. (2014) [21] | Left ventricular passive diastolic stiffness limit. |
-| $V_0$ | Unstressed Ventricular Volume | 10 | $\text{mL}$ | Shi & Korakianitis (2006) [22] | Reference volume intercept at zero mechanical pressure. |
-| $R_{sys}$ | Systemic Vascular Resistance | 1.0 | $\text{mmHg}\cdot\text{s}\cdot\text{mL}^{-1}$ | Denis et al. (2003) [23] | Global afterload parameter; used as primary control variable. |
-| $C_a$ | Total Systemic Arterial Compliance | 1.5 | $\text{mL}\cdot\text{mmHg}^{-1}$ | Yin & Liu (1989) [24] | Capacity of large elastic systemic vascular reservoirs. |
-| $C_v$ | Systemic Venous Compliance | 100 | $\text{mL}\cdot\text{mmHg}^{-1}$ | Guyton & Hall (2021) [20] | Venous storage pool governing total preload capacity. |
-| $V_{tot}$ | Total Circulating Blood Volume | 5000 | $\text{mL}$ | Guyton & Hall (2021) [20] | Conserved global volume condition across the closed network. |
+| Symbol | Definition | Value | Units |
+|---|---|---:|---|
+| HR | Heart rate | 75 | beats/min |
+| T | Cardiac period | 0.80 | s |
+| T_sys | Systolic activation duration | 0.24 | s |
+| Emax | Maximum LV elastance before feedback scaling | 2.0 | mmHg/mL |
+| Emin | Minimum LV elastance | 0.06 | mmHg/mL |
+| V0 | Unstressed LV reference volume | 10 | mL |
+| Ca | Arterial compliance | 1.5 | mL/mmHg |
+| Cv | Venous compliance | 100 | mL/mmHg |
+| Rav / Rmv | Aortic / mitral valve resistance | 0.01 / 0.008 | mmHg·s/mL |
+| V_total | Active stressed circulating volume invariant | 1000.0 | mL |
+| P_crit | Feedback pressure threshold | 50.0 | mmHg |
+| k_sig | Feedback sigmoid pressure scale | 2.0 | mmHg |
+| alpha | Basal feedback factor | 0.50 | dimensionless |
+| beta_R | Coefficient multiplying Rsys in feedback offset | 40.0 | mL/s |
+| Rsys | Systemic resistance reference | 1.40 | mmHg·s/mL |
+| dt | Canonical time step | 0.001 | s |
 
-## Trajectory State Initialization
-To evaluate basin-dependent attractor choices without altering underlying structural parameters, initialization values are swept across the following physiological boundaries:
-- **Initial Mean Arterial Pressure ($P_{a,0}$):** $70 \text{ to } 110 \text{ mmHg}$
-- **Initial Mean Venous Pressure ($P_{v,0}$):** $5 \text{ to } 15 \text{ mmHg}$
+The invariant is V_LV + Ca·Pa + Cv·Pv = V_total. Here V_total denotes active stressed volume in the reduced-order circuit, not total anatomical blood volume. beta_R has units mL/s because beta_R·Rsys must have pressure units.
+
+The afterload feedback is phenomenological. It does not calculate coronary blood flow or myocardial oxygen delivery. No empirical or patient-level calibration is implied.
