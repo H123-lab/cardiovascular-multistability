@@ -149,7 +149,9 @@ jobs:
             results/processed/baseline_summary.csv \
             results/processed/solver_convergence.csv \
             results/processed/floquet_stability_summary.csv \
-            results/processed/perturbation_experiments_summary.csv
+            results/processed/perturbation_experiments_summary.csv \
+            results/processed/audit_sweep_transcript.log \
+            results/processed/audit_execution_transcript.log
           if git diff --cached --quiet; then
             echo "Generated numerical CSVs are already current."
           else
