@@ -1,7 +1,7 @@
 =================================================================
          FOUR-ANALYSIS SWEEP & HYSTERESIS AUDIT REPORT           
 =================================================================
-Timestamp: 2026-12-01 19:54:20 UTC
+Timestamp: 2026-12-01 19:56:30 UTC
 
 ANALYSIS 1 — FORWARD/REVERSE SWEEP RECONSTRUCTION:
   -> 61 ascending points [0.80, 2.00], dRsys = 0.02, 300s/step, state continuation verified.
@@ -14,9 +14,6 @@ ANALYSIS 2 — HYSTERESIS QUANTIFICATION:
 ANALYSIS 3 — COEXISTING OPERATING RESPONSES (Rsys = 1.24, 1.32, 1.40):
   -> Saved to results/processed/coexistence_multi_Rsys_summary.csv & coexistence_R140_summary.csv
   -> PASS at Rsys=1.24, 1.32, and 1.40: both branches Cycle_Diff < 1e-8 and Pa Max_Traj_Sep > 5 mmHg at every point.
-  -> The upper/forward branch is normotensive; the lower/reverse branch is hypotensive and must not be described as normotensive.
-  -> Finite-duration periodicity and trajectory separation are numerical evidence of coexisting responses under this protocol, not a Floquet/orbital-stability proof.
-
-ANALYSIS 4 — SWEEP-RESOLUTION & SETTLING ROBUSTNESS (dRsys = 0.01, 300s/step):
+  -> The upper/forward branch is the compensated higher-output response; the lower/reverse branch is hypotensive and low-output.\n  -> Coronary flow and myocardial oxygen delivery are not explicit states; coronary hypoperfusion is not directly measured.\n  -> Coexistence and finite-duration periodicity are numerical observations under this protocol.\n  -> Fixed-volume reduced Poincare multipliers are reported separately at epsilon=1e-5, 1e-6 and 1e-7; see floquet_stability_summary.csv.\n  -> Fine-grid brackets are numerical continuation thresholds, not formally proven codimension-one saddle-node bifurcations.\n\nANALYSIS 4 — SWEEP-RESOLUTION & SETTLING ROBUSTNESS (dRsys = 0.01, 300s/step):
   -> Fine forward bracket: [1.400, 1.410] mmHg*s/mL
   -> Fine reverse bracket: [0.930, 0.940] mmHg*s/mL
