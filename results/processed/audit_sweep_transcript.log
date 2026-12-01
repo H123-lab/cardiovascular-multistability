@@ -1,7 +1,7 @@
 =================================================================
          FOUR-ANALYSIS SWEEP & HYSTERESIS AUDIT REPORT           
 =================================================================
-Timestamp: 2026-12-01 19:53:26 UTC
+Timestamp: 2026-12-01 19:54:20 UTC
 
 ANALYSIS 1 — FORWARD/REVERSE SWEEP RECONSTRUCTION:
   -> 61 ascending points [0.80, 2.00], dRsys = 0.02, 300s/step, state continuation verified.
