@@ -1,17 +1,11 @@
-# Known Gaps and Reproduction Caveats
+# Model scope and limitations
 
-This document lists structural boundaries and modeling abstractions that must be taken into account when interpreting these results.
-
-## 1. Strictly Model-Derived Core Scope
-- All findings are exclusively model-derived. The results represent an in-silico mathematical possibilities map and do not depict a confirmed, clinically validated diagnostic category or patient profile.
-- **Anatomical Boundary Constraints:** The structural parameterization and verification of these bistable bounds rely on a finite subset of 5 anatomical geometry reconstructions. 
-
-## 2. Simplification of Hemodynamic Networks
-- **Lumped Parameter Simplification:** Spatial vascular heterogeneity, wave reflection mechanics, regional perfusion distributions, and complex local tissue mechanics are explicitly omitted to preserve tractability.
-- **Absence of Autonomous Controls:** This model uses fixed deterministic equations and excludes baroreceptor reflex delays, sympathetic/parasympathetic tone oscillations, and short-term hormonal feedback paths.
-
-## 3. Recommendations for Future Empirical Validation
-To bridge the gap between computational hypothesis and biological reality, future development tracks must validate these transition limits against:
-1. High-resolution multi-modal experimental bench setups.
-2. Established ground-based physiological analog models (e.g., head-down bed rest matrices).
-3. Human spaceflight physiological datasets to monitor whole-system fluid distribution and autonomic stress adaptation dynamics.
+- This is a reduced-order, three-state, periodically forced computational model. It is not clinically validated or calibrated to an individual patient.
+- V_total=1000.0 mL is the active stressed circulating volume represented by V_LV+Ca·Pa+Cv·Pv. It is not total anatomical blood volume.
+- The model omits right ventricular mechanics, atria, pulmonary circulation, spatial vascular heterogeneity, arterial wave propagation, baroreflex/autonomic control, coronary circulation, coronary autoregulation and myocardial oxygen delivery.
+- The lower branch is a model-derived hypotensive, low-output, perfusion-compromised regime. Coronary hypoperfusion, myocardial ischemia and tissue oxygen deficit are not directly simulated.
+- Mitral and aortic valves use strict one-way ideal-diode flow laws. These are continuous, piecewise-smooth switching relations and omit valve inertia, regurgitation and leaflet mechanics.
+- The afterload-dependent contractility relation is phenomenological. Its parameters are locked for reproducibility but have not been independently calibrated against coronary or clinical measurements.
+- Continuation intervals depend on initial conditions, settling duration, parameter-grid resolution and the MAP-jump criterion. They are not formal analytical bifurcation locations.
+- Finite-difference stability estimates can be sensitive near valve-switching surfaces. The workflow reports epsilon sensitivity at 1e-5, 1e-6 and 1e-7; sensitivity failure must be treated as unresolved.
+- The model-derived operating regimes are hypotheses for further mathematical and experimental investigation, not established patient phenotypes.
