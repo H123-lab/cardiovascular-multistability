@@ -154,6 +154,9 @@ jobs:
             echo "Generated numerical CSVs are already current."
           else
             git commit -m "Regenerate locked cardiovascular numerical outputs"
+            # The run metadata is intentionally artifact-only; restore its tracked
+            # copy before rebasing so it cannot block the generated-output commit.
+            git checkout -- results/processed/reproducibility_metadata.txt
             git fetch origin "$GITHUB_HEAD_REF"
             git rebase "origin/$GITHUB_HEAD_REF"
             git push origin "HEAD:$GITHUB_HEAD_REF"
