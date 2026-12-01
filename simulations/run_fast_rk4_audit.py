@@ -505,12 +505,15 @@ def main():
                     point_checks.append((r_value, cyc_ok, sep_ok))
                 if all(cyc_ok and sep_ok for _, cyc_ok, sep_ok in point_checks):
                     flog.write("  -> PASS at Rsys=1.24, 1.32, and 1.40: both branches Cycle_Diff < 1e-8 and Pa Max_Traj_Sep > 5 mmHg at every point.\n")
-                    flog.write("  -> The upper/forward branch is normotensive; the lower/reverse branch is hypotensive and must not be described as normotensive.\n")
+                    flog.write("  -> The upper/forward branch is the compensated higher-output response; the lower/reverse branch is hypotensive and low-output.\\n")
+                    flog.write("  -> Coronary flow and myocardial oxygen delivery are not explicit states; coronary hypoperfusion is not directly measured.\\n")
                 else:
                     for r_value, cyc_ok, sep_ok in point_checks:
                         flog.write(f"  -> Rsys={r_value:.2f}: periodicity={'PASS' if cyc_ok else 'FAIL'}, separation={'PASS' if sep_ok else 'FAIL'}.\n")
                     flog.write("  -> Coexistence criteria are not satisfied at every requested resistance point.\n")
-                flog.write("  -> Finite-duration periodicity and trajectory separation are numerical evidence of coexisting responses under this protocol, not a Floquet/orbital-stability proof.\n\n")
+                flog.write("  -> Coexistence and finite-duration periodicity are numerical observations under this protocol.\\n")
+                flog.write("  -> Fixed-volume reduced Poincare multipliers are reported separately at epsilon=1e-5, 1e-6 and 1e-7; see floquet_stability_summary.csv.\\n")
+                flog.write("  -> Fine-grid brackets are numerical continuation thresholds, not formally proven codimension-one saddle-node bifurcations.\\n\\n")
                 flog.write(f"ANALYSIS 4 — SWEEP-RESOLUTION & SETTLING ROBUSTNESS (dRsys = 0.01, {sweep_seconds:g}s/step):\n")
                 if len(fj_fine) > 0 and len(rj_fine) > 0:
                     fi_f = int(fj_fine[0])
