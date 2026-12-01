@@ -469,7 +469,7 @@ def main():
                 fexec.write(f"5. Baseline Outputs (Rsys = 1.40): MAP = {m_001:.4f} mmHg | SV = {sv_base:.4f} mL | CO = {co_base:.4f} L/min\n")
                 fexec.write(f"6. Max Successive-Cycle Difference at Rsys=1.40 (300 s): {per_err_base:.6e}\n")
                 fexec.write(f"7. Max Successive-Cycle Difference at Rsys=1.40 (600 s): {r140_600_cycle_diff:.6e}\n")
-                fexec.write("8. Periodic-orbit convergence is NOT ESTABLISHED by these finite-duration checks; do not label sweep branches as stable limit cycles without further validation.\n")
+                fexec.write("8. Finite-duration periodicity alone does not establish orbital stability; interpret it together with the fixed-volume reduced Poincare multipliers and their epsilon sensitivity.\n")
                 fexec.write("=================================================================\n")
 
         with open("results/processed/audit_sweep_transcript.log", "w") as flog:
