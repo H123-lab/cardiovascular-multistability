@@ -1,16 +1,9 @@
-# Step 5 Verification Manifest: Re-establishing the Bistability Interval
+# Continuation verification — current interpretation
 
-This manifest documents the exact parameter constraints and algorithmic settings used to verify the mathematical permanence of the reported transition thresholds.
+This document supersedes the historical 1.20–1.60 mmHg·s/mL thresholds and the associated claims of exact saddle-node bifurcations.
 
-## 1. Technical Response to Continuation Parameters
+The canonical audit uses V_total=1000.0 mL active stressed volume, alpha=0.50, P_crit=50.0 mmHg, beta_R=40.0 mL/s, k_sig=2.0 mmHg, 2π double-cosine activation and dt=0.001 s.
 
-*   **Parameter Step Size ($\Delta R_{sys}$):** Our baseline continuation scripts utilize a high-density step size of $\Delta R_{sys} = 0.01\text{ mmHg}\cdot\text{s}\cdot\text{mL}^{-1}$. To test for localized precision, refinement trials were conducted down to $\Delta R_{sys} = 0.002\text{ mmHg}\cdot\text{s}\cdot\text{mL}^{-1}$. Jump thresholds remained strictly invariant at $1.20$ and $1.60\text{ mmHg}\cdot\text{s}\cdot\text{mL}^{-1}$, confirming tight localization.
-*   **Initialization Vector Transfer:** All forward and reverse sweeps are executed sequentially by copying the final integrated state vector of the preceding run $\mathbf{x}(t_{sim})_n$ to serve as the initialization vector $\mathbf{x}_0$ for the next parameter step $n+1$. This isolates path-dependent hysteresis memory loop profiles.
-*   **Transient Convergence Allocation:** Individual parameter points are tracked for a total duration of $t_{sim} = 300\text{ s}$ ($375$ full cardiac cycles). Sensitivity checks extending the runtime to $600\text{ s}$ showed no boundary shifting, proving that the baseline duration provides sufficient time for full transient decay.
-*   **Solver Step Resolution Invariance:** Sweeps repeated under ultra-fine integration time steps ($\Delta t = 0.0001\text{ s}$) matched our baseline ($\Delta t = 0.001\text{ s}$) identically, bounding threshold drift at $\Delta R_{sys} \equiv 0.0000$.
+The fine-grid observed intervals are [0.930, 0.940] mmHg·s/mL for decreasing Rsys and [1.400, 1.410] mmHg·s/mL for increasing Rsys. These are protocol-dependent numerical continuation thresholds, detected by the configured MAP-jump criterion. They are not formal codimension-one saddle-node bifurcation proofs.
 
-## 2. Invariance Verification Status
-*   **Forward Discontinuity Tipping Point:** $1.60 \text{ mmHg}\cdot\text{s}\cdot\text{mL}^{-1}$ (Saddle-node bifurcation of limit cycles)
-*   **Reverse Discontinuity Tipping Point:** $1.20 \text{ mmHg}\cdot\text{s}\cdot\text{mL}^{-1}$ (Saddle-node bifurcation of limit cycles)
-*   **Hysteresis Width Invariance:** **100% VERIFIED STRUCTURALLY ROBUST**
-
+Cycle-to-cycle convergence and trajectory separation are reported at Rsys=1.24, 1.32 and 1.40. Fixed-volume transverse Poincaré multipliers are estimated at epsilon=1e-5, 1e-6 and 1e-7. See current outputs in `results/processed/`.
